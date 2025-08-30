@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>交通事故慰謝料計算ツール</title>
+<style>
+  html,body{margin:0;padding:0;}
+  body{display:flex;justify-content:center;background:#fff;color:#222;
+       font-family:'Hiragino Kaku Gothic ProN','Yu Gothic',Meiryo,Arial,sans-serif;}
+  .wrap{width:100%;padding:16px;box-sizing:border-box;}
+  .card{width:100%;max-width:480px;margin:0 auto;border:3px solid #007bff;border-radius:20px;background:#fff;}
+  .head{background:#1e88e5;color:#fff;text-align:center;font-weight:700;
+        padding:16px;border-radius:17px 17px 0 0;font-size:22px;letter-spacing:.5px;}
+  .body{padding:24px 20px 28px 20px;}
+  .note{font-size:15.5px;line-height:1.7;margin:0 0 24px 0;color:#333;}
+  label{display:block;margin-top:20px;font-weight:700;}
+  input[type="date"],input[type="number"]{
+    width:100%;padding:12px;margin-top:8px;border:1px solid #ccc;border-radius:8px;font-size:16px;box-sizing:border-box;
+  }
+  .btn{width:100%;padding:16px;margin-top:28px;border:none;border-radius:10px;
+       color:#fff;background:linear-gradient(90deg,#1e88e5,#00a9ff);font-size:18px;font-weight:700;cursor:pointer;}
+  #result{margin-top:28px;font-size:20px;line-height:1.9;font-weight:700;}
+  .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#333;margin-right:10px;vertical-align:middle;}
+  .blue{color:#1e88e5;}
+  .red{color:#e53935;}
+  @media (max-width:768px){
+    .card{max-width:340px;}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="head">交通事故慰謝料計算ツール</div>
+      <div class="body">
+        <p class="note">※慰謝料とは、被害者が交通事故によって受けた体の痛みや精神的な苦痛に対する補償で、あくまでも目安の料金です。</p>
+
+        <label>通院開始日</label>
+        <input type="date" id="startDate">
+
+        <label>通院終了日</label>
+        <input type="date" id="endDate">
+
+        <label>実治療日数 <span style="font-weight:400;font-size:14px;">※病院・整骨院に通った日数</span></label>
+        <input type="number" id="daysVisited" min="0" inputmode="numeric">
+
+        <button class="btn" onclick="calc()">慰謝料を計算する</button>
+
+        <div id="result"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+function daysBetweenInclusive(start, end){
+  const ms = end - start;
+  return Math.ceil(ms / (1000*60*60*24)) + 1;
+}
+
+function calc(){
+  const sVal = document.getElementById('startDate').value;
+  const eVal = document.getElementById('endDate').value;
+  const visitDays = parseInt(document.getElementById('daysVisited').value, 10);
+
+  const start = new Date(sVal);
+  const end = new Date(eVal);
+
+  const $res = document.getElementById('result');
+
+  if (isNaN(start.getTime()) || isNaN(end.getTime()) || isNaN(visitDays)){
+    $res.textContent = '正しい日付・治療日数を入力してください。';
+    return;
+  }
+  if (end < start){
+    $res.textContent = '通院終了日は通院開始日以降の日付を入力してください。';
+    return;
+  }
+
+  // 通院期間（両端含む）
+  const periodDays = daysBetweenInclusive(start, end);
+
+  // 単価
+  const J_RATE = 4300;   // 自賠責 日額
+  const L_RATE = 6000;   // 弁護士基準 日額（軽症）
+
+  // 自賠責：min(4300 * 実治療日数 * 2, 4300 * 通院期間日数)
+  const j1 = J_RATE * visitDays * 2;
+  const j2 = J_RATE * periodDays;
+  const jibaiseki = Math.min(j1, j2);
+
+  // 弁護士：6000 * 通院期間日数
+  const lawyer = L_RATE * periodDays;
+
+  $res.innerHTML =
+    '<div><span class="dot"></span><span class="blue">自賠責基準：</span>' + jibaiseki.toLocaleString() + ' 円</div>' +
+    '<div><span class="dot"></span><span class="red">弁護士基準：</span>' + lawyer.toLocaleString() + ' 円</div>';
+}
+</script>
+</body>
+</html>
